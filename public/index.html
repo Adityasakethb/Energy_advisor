@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Order Total Calculator</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 0 16px; }
+  h1 { font-size: 1.4em; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  th, td { padding: 4px 8px; text-align: left; }
+  input[type="number"] { width: 90px; }
+  #discountRow { margin-bottom: 16px; }
+  button { padding: 8px 16px; font-size: 1em; cursor: pointer; }
+  #result { margin-top: 16px; padding: 12px; border: 1px solid #ccc; background: #f9f9f9; }
+  footer { margin-top: 32px; font-size: 0.85em; color: #666; }
+</style>
+</head>
+<body>
+<h1>Order Total Calculator</h1>
+<table>
+  <thead>
+    <tr><th>Item</th><th>Price</th><th>Qty</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Row 1</td>
+      <td><input type="number" id="price0" step="0.01"></td>
+      <td><input type="number" id="qty0" step="1" value="1"></td>
+    </tr>
+    <tr>
+      <td>Row 2</td>
+      <td><input type="number" id="price1" step="0.01"></td>
+      <td><input type="number" id="qty1" step="1" value="1"></td>
+    </tr>
+    <tr>
+      <td>Row 3</td>
+      <td><input type="number" id="price2" step="0.01"></td>
+      <td><input type="number" id="qty2" step="1" value="1"></td>
+    </tr>
+  </tbody>
+</table>
+
+<div id="discountRow">
+  <label for="discountPercent">Discount %:</label>
+  <input type="number" id="discountPercent" step="0.01" value="0">
+</div>
+
+<button id="calcBtn">Calculate total</button>
+
+<div id="result"></div>
+
+<footer id="version">loading version...</footer>
+
+<script>
+  async function loadVersion() {
+    try {
+      const resp = await fetch('/api/version');
+      const data = await resp.json();
+      document.getElementById('version').textContent = 'v' + data.version;
+    } catch (e) {
+      document.getElementById('version').textContent = 'version unavailable';
+    }
+  }
+
+  function collectItems() {
+    const items = [];
+    for (let i = 0; i < 3; i++) {
+      const priceEl = document.getElementById('price' + i);
+      const qtyEl = document.getElementById('qty' + i);
+      const priceVal = priceEl.value;
+      if (priceVal === '' || priceVal === null) continue;
+      items.push({
+        price: parseFloat(priceVal),
+        qty: parseFloat(qtyEl.value) || 0
+      });
+    }
+    return items;
+  }
+
+  async function calculateTotal() {
+    const items = collectItems();
+    const discountPercent = parseFloat(document.getElementById('discountPercent').value) || 0;
+
+    const resp = await fetch('/api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, discountPercent })
+    });
+
+    const resultDiv = document.getElementById('result');
+    if (!resp.ok) {
+      resultDiv.textContent = 'Error calculating total.';
+      return;
+    }
+
+    const data = await resp.json();
+    resultDiv.innerHTML =
+      'Subtotal: ' + data.subtotal + '<br>' +
+      'Discount: ' + data.discount + '<br>' +
+      'Total: ' + data.total;
+  }
+
+  document.getElementById('calcBtn').addEventListener('click', calculateTotal);
+  loadVersion();
+</script>
+</body>
+</html>
